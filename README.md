@@ -1,6 +1,7 @@
 # APK Builder Website
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Build Worker](https://github.com/window1686767-star/Chilllauncher67/actions/workflows/build-and-publish.yml/badge.svg)](https://github.com/window1686767-star/Chilllauncher67/actions/workflows/build-and-publish.yml)
 
 A self-hosted web interface for compiling Android Gradle ZIP projects or packaging a single HTML file into a basic WebView APK.
 
@@ -13,6 +14,15 @@ A self-hosted web interface for compiling Android Gradle ZIP projects or packagi
 - Clean web UI
 - Builds run inside an isolated Docker container
 - Configurable upload size limits and build timeout
+- Docker image is automatically built and published by GitHub Actions
+
+## Docker Image
+
+The worker image is published to GitHub Container Registry:
+
+```bash
+docker pull ghcr.io/window1686767-star/apk-builder-worker:latest
+```
 
 ## Quick Start (Ubuntu VPS)
 
@@ -23,8 +33,10 @@ A self-hosted web interface for compiling Android Gradle ZIP projects or packagi
 git clone https://github.com/window1686767-star/Chilllauncher67.git
 cd Chilllauncher67
 
-# 2. Build the Android worker image
-docker build -t apk-builder-worker:latest ./worker
+# 2. Pull (or build) the Android worker image
+docker pull ghcr.io/window1686767-star/apk-builder-worker:latest
+# or build locally:
+# docker build -t apk-builder-worker:latest ./worker
 
 # 3. Set up the Python environment
 python3 -m venv .venv
@@ -35,7 +47,8 @@ pip install -r requirements.txt
 sudo mkdir -p /opt/apk-builder/jobs
 sudo chown -R $USER:$USER /opt/apk-builder
 
-# 5. Run the API
+# 5. Run the API (point to the published image if desired)
+export WORKER_IMAGE=ghcr.io/window1686767-star/apk-builder-worker:latest
 DATA_DIR=/opt/apk-builder/jobs uvicorn web.main:app --host 0.0.0.0 --port 8000
 ```
 
