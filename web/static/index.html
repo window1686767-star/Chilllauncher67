@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APK Builder</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d32;--line:#2a3652;--muted:#a8b4cc;--accent:#6c8cff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0,#1d2c55,var(--bg) 55%);color:#f5f7ff;font:16px system-ui,sans-serif;min-height:100vh}
+main{max-width:760px;margin:40px auto;padding:20px}.hero{text-align:center;margin-bottom:26px}.logo{font-size:42px}.hero h1{margin:8px 0;font-size:32px}.hero p{color:var(--muted);margin:0}
+.panel{background:#151d32ed;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 18px 60px #0005}
+label{display:block;font-weight:650;margin:16px 0 7px}input,textarea{width:100%;padding:13px;border:1px solid var(--line);border-radius:11px;background:#0c1427;color:white;font:inherit}textarea{min-height:90px;resize:vertical}input[type=file]{padding:10px}
+button,.download{display:block;width:100%;border:0;border-radius:12px;padding:14px;margin-top:22px;background:var(--accent);color:white;font-weight:750;font-size:16px;text-align:center;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}.hint{font-size:13px;color:var(--muted);margin-top:6px}.status{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:12px;display:none;white-space:pre-wrap}.bar{height:8px;background:#29344d;border-radius:10px;overflow:hidden;margin-top:12px}.bar span{display:block;height:100%;width:12%;background:#7b9aff;transition:width .3s}.fine{font-size:12px;color:var(--muted);line-height:1.5;margin-top:18px}
+</style>
+</head>
+<body><main>
+<header class="hero"><div class="logo">📦</div><h1>APK Builder</h1><p>Turn an Android project ZIP or HTML file into an APK.</p></header>
+<section class="panel">
+<form id="form">
+<label for="name">Application name</label><input id="name" name="app_name" maxlength="40" required placeholder="My Awesome App">
+<label for="description">Description</label><textarea id="description" name="description" maxlength="500" placeholder="Describe your app"></textarea>
+<label for="icon">App icon (optional)</label><input id="icon" name="icon" type="file" accept=".png,.jpg,.jpeg">
+<div class="hint">PNG or JPG, up to 5 MB.</div>
+<label for="source">Source file</label><input id="source" name="source" type="file" accept=".zip,.html,.htm" required>
+<div class="hint">ZIP must be a valid Android Gradle project. HTML is wrapped in a basic WebView app.</div>
+<button id="submit" type="submit">Build APK</button>
+</form>
+<div class="status" id="status"><strong id="message">Preparing…</strong><div class="bar"><span id="bar"></span></div><div id="detail" class="hint"></div><a id="download" class="download" style="display:none">Download APK</a></div>
+<p class="fine">Build time depends on source size and server resources. This service has server-side upload and resource limits. Upload only projects you own or are allowed to build.</p>
+</section></main>
+<script>
+const form=document.getElementById('form'),btn=document.getElementById('submit'),box=document.getElementById('status'),msg=document.getElementById('message'),detail=document.getElementById('detail'),bar=document.getElementById('bar'),dl=document.getElementById('download');
+form.addEventListener('submit',async e=>{
+ e.preventDefault();btn.disabled=true;btn.textContent='Uploading…';box.style.display='block';dl.style.display='none';detail.textContent='';bar.style.width='15%';
+ try{
+  const res=await fetch('/api/build',{method:'POST',body:new FormData(form)});const data=await res.json();if(!res.ok)throw new Error(data.detail||'Upload failed');
+  msg.textContent='Build queued';btn.textContent='Building…';let done=false;
+  while(!done){await new Promise(r=>setTimeout(r,2500));const sres=await fetch('/api/status/'+data.job_id);const s=await sres.json();msg.textContent=s.message||s.status;detail.textContent=s.detail||'';bar.style.width=s.status==='complete'?'100%':s.status==='building'?'70%':'35%';
+   if(s.status==='complete'){dl.href='/api/download/'+data.job_id;dl.style.display='block';dl.textContent='Download APK';btn.textContent='Build another APK';btn.disabled=false;done=true}
+   if(s.status==='failed'){btn.textContent='Try again';btn.disabled=false;done=true}
+  }
+ }catch(err){msg.textContent='Error: '+err.message;btn.textContent='Try again';btn.disabled=false}
+});
+</script></body></html>
